@@ -1,0 +1,125 @@
+@model EditProfileViewModel
+@{ ViewData["Title"] = "Edit Profile"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Account / <span>Edit Profile</span></div>
+        <h2>My Profile</h2>
+        <p>Update your username and security settings</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="ChangePassword" class="btn btn-outline">🔒 Change Password</a>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;max-width:860px">
+
+    <!-- Change Username -->
+    <div class="card">
+        <div class="card-header">
+            <h3>👤 Change Username</h3>
+        </div>
+        <div class="card-body">
+            <form asp-action="EditProfile" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="form-group" style="margin-bottom:1rem">
+                    <label asp-for="NewUsername">New Username</label>
+                    <input asp-for="NewUsername" class="form-control"
+                           placeholder="Enter new username" required />
+                    <span asp-validation-for="NewUsername" class="text-danger"></span>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem">
+                    <label asp-for="SecurityQuestion">Security Question</label>
+                    <select asp-for="SecurityQuestion" class="form-control">
+                        <option value="">-- Keep existing --</option>
+                        <option value="What is your pet name?">What is your pet name?</option>
+                        <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                        <option value="What was your first school name?">What was your first school name?</option>
+                        <option value="What is your favourite movie?">What is your favourite movie?</option>
+                        <option value="What city were you born in?">What city were you born in?</option>
+                        <option value="What is your childhood nickname?">What is your childhood nickname?</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem">
+                    <label asp-for="SecurityAnswer">Security Answer</label>
+                    <input asp-for="SecurityAnswer" class="form-control"
+                           placeholder="Your answer (not case-sensitive)" />
+                    <div style="font-size:.72rem;color:var(--text-muted);margin-top:.25rem">
+                        Leave blank to keep existing answer
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1.25rem">
+                    <label asp-for="CurrentPassword">Current Password <span style="color:var(--danger)">*</span></label>
+                    <input asp-for="CurrentPassword" class="form-control"
+                           placeholder="Required to save changes" required />
+                    <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    💾 Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Account Info -->
+    <div class="card">
+        <div class="card-header">
+            <h3>ℹ️ Account Info</h3>
+        </div>
+        <div class="card-body">
+            @{
+                var user = ViewBag.UserInfo as InventoryManagement.Models.User;
+            }
+            <div style="text-align:center;padding:1rem 0 1.5rem">
+                <div style="width:72px;height:72px;background:linear-gradient(135deg,var(--brand),var(--purple));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.75rem;font-weight:800;color:#fff;margin:0 auto .85rem;box-shadow:0 8px 24px var(--brand-glow)">
+                    @(Model.NewUsername.Length > 0 ? Model.NewUsername[0].ToString().ToUpper() : "U")
+                </div>
+                <div style="font-size:1.1rem;font-weight:700;color:var(--text)">@Model.NewUsername</div>
+                <div style="margin-top:.5rem">
+                    <span class="badge badge-info badge-no-dot">@(Context.Session.GetString("Role") ?? "Staff")</span>
+                </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0">
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Username</span>
+                    <span class="profile-info-value">@Model.NewUsername</span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Role</span>
+                    <span class="profile-info-value">@(Context.Session.GetString("Role") ?? "Staff")</span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Security Q</span>
+                    <span class="profile-info-value" style="font-size:.78rem">
+                        @(string.IsNullOrEmpty(Model.SecurityQuestion) ? "Not set" : "✅ Set")
+                    </span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Session</span>
+                    <span class="profile-info-value" style="color:var(--success)">● Active</span>
+                </div>
+            </div>
+
+            <div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem">
+                <a asp-action="ChangePassword" class="btn btn-outline btn-block">🔒 Change Password</a>
+                @if (Context.Session.GetString("Role") == "Admin")
+                {
+                    <a asp-action="ManageUsers" class="btn btn-primary btn-block">👥 Manage Users</a>
+                }
+                <a asp-action="Logout" class="btn btn-danger btn-block">⏻ Sign Out</a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}

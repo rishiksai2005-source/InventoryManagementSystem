@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – StockFlow IMS</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+@{
+    var username = Context.Session.GetString("Username");
+    var role     = Context.Session.GetString("Role");
+    var path     = Context.Request.Path.Value?.ToLower() ?? "";
+    var initial  = username?.Length > 0 ? username[0].ToString().ToUpper() : "U";
+}
+
+@if (username != null)
+{
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+        <a asp-controller="Dashboard" asp-action="Index" class="sidebar-logo">
+            <div class="sidebar-logo-icon">📦</div>
+            <div>
+                <span class="sidebar-logo-name">StockFlow</span>
+                <span class="sidebar-logo-sub">IMS Platform</span>
+            </div>
+        </a>
+
+        <div class="sidebar-body">
+            <div class="sidebar-section-label">Overview</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a asp-controller="Dashboard" asp-action="Index"
+                       class="@(path.Contains("dashboard") || path == "/" ? "active" : "")">
+                        <span class="nav-icon">🏠</span> Dashboard
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-label">Inventory</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a asp-controller="Product" asp-action="Index"
+                       class="@(path.Contains("product") ? "active" : "")">
+                        <span class="nav-icon">📦</span> Products
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Supplier" asp-action="Index"
+                       class="@(path.Contains("supplier") ? "active" : "")">
+                        <span class="nav-icon">🏭</span> Suppliers
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Stock" asp-action="Index"
+                       class="@(path.Contains("stock") ? "active" : "")">
+                        <span class="nav-icon">🔄</span> Transactions
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-label">Quick Add</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a asp-controller="Product" asp-action="Create">
+                        <span class="nav-icon">➕</span> New Product
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Stock" asp-action="Create">
+                        <span class="nav-icon">📥</span> Record Stock
+                    </a>
+                </li>
+                <li>
+                    <a asp-controller="Supplier" asp-action="Create">
+                        <span class="nav-icon">🤝</span> New Supplier
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Settings link — opens settings panel -->
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="#" id="settingsBtn" class="@(path.Contains("settings") ? "active" : "")">
+                        <span class="nav-icon">⚙️</span> Settings
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Admin Profile Button at bottom of sidebar -->
+        <div class="sidebar-footer" id="profileBtn" style="cursor:pointer" title="View profile">
+            <div class="user-avatar">@initial</div>
+            <div class="user-info">
+                <div class="user-name">@username</div>
+                <div class="user-role">@role</div>
+            </div>
+            <span style="color:rgba(255,255,255,.35);font-size:.8rem">▲</span>
+        </div>
+    </aside>
+
+    <!-- ── Notifications Panel (slide-in) ── -->
+    <div class="panel-overlay" id="panelOverlay"></div>
+
+    <div class="side-panel" id="notifPanel">
+        <div class="side-panel-header">
+            <h3>🔔 Notifications</h3>
+            <button class="panel-close" id="notifClose">✕</button>
+        </div>
+        <div class="side-panel-body">
+            @{
+                var dashRepo      = Context.RequestServices.GetService<InventoryManagement.Data.DashboardRepository>();
+                var notifications = dashRepo?.GetNotifications() ?? new List<InventoryManagement.Models.NotificationItem>();
+            }
+            @if (!notifications.Any())
+            {
+                <div style="text-align:center;padding:2rem;color:var(--text-muted)">
+                    <div style="font-size:2rem;margin-bottom:.5rem">✅</div>
+                    <p>All clear — no alerts right now</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var n in notifications)
+                {
+                    <div class="notif-item notif-@n.Type">
+                        <div class="notif-icon">@n.Icon</div>
+                        <div>
+                            <div class="notif-title">@n.Title</div>
+                            <div class="notif-sub">@n.Message</div>
+                            <div class="notif-time">@n.Time</div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+        <div class="side-panel-footer">
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline btn-block btn-sm">
+                View Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- ── Profile Panel ── -->
+    <div class="side-panel" id="profilePanel">
+        <div class="side-panel-header">
+            <h3>👤 My Profile</h3>
+            <button class="panel-close" id="profileClose">✕</button>
+        </div>
+        <div class="side-panel-body">
+            <div class="profile-hero">
+                <div class="profile-avatar-lg">@initial</div>
+                <div class="profile-name">@username</div>
+                <div class="profile-role-badge">@role</div>
+            </div>
+            <div class="profile-info-list">
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Username</span>
+                    <span class="profile-info-value">@username</span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Role</span>
+                    <span class="profile-info-value">@role</span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">System</span>
+                    <span class="profile-info-value">StockFlow IMS</span>
+                </div>
+                <div class="profile-info-row">
+                    <span class="profile-info-label">Session</span>
+                    <span class="profile-info-value" style="color:var(--success)">● Active</span>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel-footer" style="display:flex;flex-direction:column;gap:.5rem">
+            <a asp-controller="Account" asp-action="EditProfile"    class="btn btn-outline btn-block">👤 Edit Profile</a>
+            <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline btn-block">🔒 Change Password</a>
+            @if (role == "Admin")
+            {
+                <a asp-controller="Account" asp-action="ManageUsers" class="btn btn-outline btn-block">👥 Manage Users</a>
+            }
+            <a asp-controller="Account" asp-action="Logout" class="btn btn-danger btn-block">⏻ &nbsp;Sign Out</a>
+        </div>
+    </div>
+
+    <!-- ── Settings Panel ── -->
+    <div class="side-panel" id="settingsPanel">
+        <div class="side-panel-header">
+            <h3>⚙️ Settings</h3>
+            <button class="panel-close" id="settingsClose">✕</button>
+        </div>
+        <div class="side-panel-body">
+            <div class="settings-section">
+                <div class="settings-section-title">Appearance</div>
+                <div class="settings-row">
+                    <div>
+                        <div class="settings-label">Dark Mode</div>
+                        <div class="settings-sub">Switch between light and dark theme</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="darkModeToggle" />
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">Quick Navigation</div>
+                <a asp-controller="Product"  asp-action="Index"  class="settings-nav-item">📦 Products</a>
+                <a asp-controller="Supplier" asp-action="Index"  class="settings-nav-item">🏭 Suppliers</a>
+                <a asp-controller="Stock"    asp-action="Index"  class="settings-nav-item">🔄 Transactions</a>
+                <a asp-controller="Dashboard" asp-action="Index" class="settings-nav-item">🏠 Dashboard</a>
+                <a asp-controller="Account"  asp-action="EditProfile"    class="settings-nav-item">👤 Edit Profile</a>
+                <a asp-controller="Account"  asp-action="ChangePassword" class="settings-nav-item">🔒 Change Password</a>
+                @if (role == "Admin")
+                {
+                    <a asp-controller="Account" asp-action="ManageUsers" class="settings-nav-item">👥 Manage Users</a>
+                }
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">System Info</div>
+                <div class="settings-info-row"><span>Version</span><span>1.0.0</span></div>
+                <div class="settings-info-row"><span>Framework</span><span>ASP.NET Core 8</span></div>
+                <div class="settings-info-row"><span>Database</span><span>MS SQL Server</span></div>
+                <div class="settings-info-row"><span>Data Access</span><span>ADO.NET</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Top Bar ── -->
+    <header class="topbar">
+        <div class="topbar-search">
+            <span class="topbar-search-icon">🔍</span>
+            <input type="text" placeholder="Search products, suppliers, transactions..." id="globalSearch" />
+            <div class="search-results" id="searchResults"></div>
+        </div>
+        <div class="topbar-right">
+            @{
+                var _dashRepo   = Context.RequestServices.GetService<InventoryManagement.Data.DashboardRepository>();
+                var _notifCount = _dashRepo?.GetNotifications().Count(n => n.Type == "warn" || n.Type == "danger") ?? 0;
+            }
+            <button class="topbar-icon-btn" id="notifBtn" title="Notifications">
+                🔔
+                @if (_notifCount > 0)
+                {
+                    <span class="notif-dot" title="@_notifCount alert(s)"></span>
+                }
+            </button>
+            <button class="theme-toggle" id="themeToggle" title="Toggle dark mode">🌙</button>
+            <div class="topbar-avatar" id="topbarProfileBtn" title="@username">@initial</div>
+        </div>
+    </header>
+
+    <!-- ── Main Content ── -->
+    <main class="page-wrapper">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">✅ &nbsp;@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">⚠️ &nbsp;@TempData["Error"]</div>
+        }
+
+        @RenderBody()
+
+        <footer class="footer">
+            &copy; @DateTime.Now.Year StockFlow IMS &nbsp;·&nbsp; Built with ASP.NET Core &amp; ADO.NET
+        </footer>
+    </main>
+}
+else
+{
+    @RenderBody()
+}
+
+<script src="~/js/site.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

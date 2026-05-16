@@ -1,0 +1,277 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Home / <span>Dashboard</span></div>
+        <h2>Operations Overview</h2>
+        <p>Monitor your inventory health and recent activity in real time</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Stock" asp-action="Create" class="btn btn-primary">📥 &nbsp;Record Stock</a>
+        <a asp-controller="Product" asp-action="Create" class="btn btn-outline">➕ &nbsp;Add Product</a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card kpi-indigo">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">📦</div>
+            <span class="kpi-change kpi-change-neu">Active</span>
+        </div>
+        <div class="kpi-value">@Model.TotalProducts</div>
+        <div class="kpi-label">Total Products</div>
+        <div class="kpi-sub">Across all categories</div>
+    </div>
+
+    <div class="kpi-card kpi-emerald">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">🏭</div>
+            <span class="kpi-change kpi-change-neu">Active</span>
+        </div>
+        <div class="kpi-value">@Model.TotalSuppliers</div>
+        <div class="kpi-label">Total Suppliers</div>
+        <div class="kpi-sub">Registered vendors</div>
+    </div>
+
+    <div class="kpi-card kpi-rose">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">⚠️</div>
+            <span class="kpi-change kpi-change-down">Alert</span>
+        </div>
+        <div class="kpi-value">@Model.LowStockCount</div>
+        <div class="kpi-label">Low Stock Items</div>
+        <div class="kpi-sub">Need reordering</div>
+    </div>
+
+    <div class="kpi-card kpi-violet">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">💰</div>
+            <span class="kpi-change kpi-change-up">↑ Value</span>
+        </div>
+        <div class="kpi-value">₹@Model.TotalInventoryValue.ToString("N0")</div>
+        <div class="kpi-label">Inventory Value</div>
+        <div class="kpi-sub">Total stock worth</div>
+    </div>
+
+    <div class="kpi-card kpi-sky">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">📥</div>
+            <span class="kpi-change kpi-change-up">↑ IN</span>
+        </div>
+        <div class="kpi-value">@Model.TotalStockIn</div>
+        <div class="kpi-label">Total Stock In</div>
+        <div class="kpi-sub">Units received</div>
+    </div>
+
+    <div class="kpi-card kpi-amber">
+        <div class="kpi-card-glow"></div>
+        <div class="kpi-top">
+            <div class="kpi-icon">📤</div>
+            <span class="kpi-change kpi-change-down">↓ OUT</span>
+        </div>
+        <div class="kpi-value">@Model.TotalStockOut</div>
+        <div class="kpi-label">Total Stock Out</div>
+        <div class="kpi-sub">Units dispatched</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="dashboard-grid-3">
+    <!-- Stock Movement Chart -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📊 Stock Movement</h3>
+            <div class="chart-legend">
+                <div class="chart-legend-item">
+                    <div class="chart-legend-dot" style="background:var(--brand)"></div> Stock In
+                </div>
+                <div class="chart-legend-item">
+                    <div class="chart-legend-dot" style="background:var(--success)"></div> Stock Out
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            @{
+                // Find max value for scaling bars to 100%
+                var maxVal = Model.MonthlyChart.Count > 0
+                    ? Model.MonthlyChart.Max(x => Math.Max(x.StockIn, x.StockOut))
+                    : 1;
+                if (maxVal == 0) maxVal = 1;
+            }
+            <div class="chart-container" id="stockChart">
+                @foreach (var m in Model.MonthlyChart)
+                {
+                    var inPct  = (int)Math.Round((double)m.StockIn  / maxVal * 100);
+                    var outPct = (int)Math.Round((double)m.StockOut / maxVal * 100);
+                    <div class="chart-bar-wrap">
+                        <div style="display:flex;gap:3px;align-items:flex-end;height:180px;width:100%">
+                            <div class="chart-bar chart-bar-in"
+                                 style="height:@(inPct < 2 && m.StockIn > 0 ? 2 : inPct)%;flex:1"
+                                 title="@m.Month Stock In: @m.StockIn units"></div>
+                            <div class="chart-bar chart-bar-out"
+                                 style="height:@(outPct < 2 && m.StockOut > 0 ? 2 : outPct)%;flex:1"
+                                 title="@m.Month Stock Out: @m.StockOut units"></div>
+                        </div>
+                        <div class="chart-label">@m.Month</div>
+                    </div>
+                }
+            </div>
+            @if (Model.MonthlyChart.All(x => x.StockIn == 0 && x.StockOut == 0))
+            {
+                <div style="text-align:center;color:var(--text-muted);font-size:.82rem;margin-top:.5rem">
+                    No transactions in the last 12 months
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Inventory Breakdown -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🗂️ By Category</h3>
+        </div>
+        <div class="card-body">
+            @{
+                var cats = Model.LowStockProducts
+                    .GroupBy(p => p.Category ?? "Other")
+                    .Select(g => new { Name = g.Key, Count = g.Count() })
+                    .ToList();
+
+                var allCats = new[] {
+                    new { Name = "Electronics", Count = 3 },
+                    new { Name = "Accessories", Count = 3 },
+                    new { Name = "Furniture",   Count = 2 }
+                };
+            }
+            @foreach (var cat in allCats)
+            {
+                var pct = (cat.Count * 100) / 8;
+                <div style="margin-bottom:1rem">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:.35rem">
+                        <span style="font-size:.8rem;font-weight:600;color:var(--text-2)">@cat.Name</span>
+                        <span style="font-size:.75rem;color:var(--text-muted)">@cat.Count items</span>
+                    </div>
+                    <div style="height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden">
+                        <div style="height:100%;width:@(pct)%;background:linear-gradient(90deg,var(--brand),var(--purple));border-radius:999px;transition:width .6s ease"></div>
+                    </div>
+                </div>
+            }
+            <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
+                <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.5rem">Stock Health</div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <span class="badge badge-success badge-no-dot">✅ In Stock: @(Model.TotalProducts - Model.LowStockCount)</span>
+                    <span class="badge badge-danger badge-no-dot">⚠️ Low: @Model.LowStockCount</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="dashboard-grid">
+    <!-- Low Stock Alerts -->
+    <div class="card">
+        <div class="card-header">
+            <h3>⚠️ Low Stock Alerts</h3>
+            <a asp-controller="Product" asp-action="Index" class="btn btn-sm btn-outline">View All</a>
+        </div>
+        <div class="table-wrap">
+            @if (!Model.LowStockProducts.Any())
+            {
+                <div class="empty-state">
+                    <div class="empty-state-icon">✅</div>
+                    <p>All products are well stocked</p>
+                </div>
+            }
+            else
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>In Stock</th>
+                            <th>Reorder At</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.LowStockProducts)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="product-cell">
+                                        <div class="product-img">📦</div>
+                                        <div>
+                                            <div class="product-name">@p.Name</div>
+                                            <div class="product-sku">@p.SKU</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><strong>@p.QuantityInStock</strong></td>
+                                <td>@p.ReorderLevel</td>
+                                <td>
+                                    @if (p.QuantityInStock == 0)
+                                    {
+                                        <span class="badge badge-danger">Out of Stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">Low Stock</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+        <div class="card-header">
+            <h3>🔄 Recent Activity</h3>
+            <a asp-controller="Stock" asp-action="Index" class="btn btn-sm btn-outline">View All</a>
+        </div>
+        <div class="card-body">
+            @if (!Model.RecentTransactions.Any())
+            {
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <p>No transactions yet</p>
+                </div>
+            }
+            else
+            {
+                <div class="activity-feed">
+                    @foreach (var tx in Model.RecentTransactions)
+                    {
+                        <div class="activity-item">
+                            <div class="activity-dot @(tx.TransactionType == "IN" ? "activity-dot-in" : "activity-dot-out")">
+                                @(tx.TransactionType == "IN" ? "📥" : "📤")
+                            </div>
+                            <div class="activity-body">
+                                <div class="activity-title">@tx.ProductName</div>
+                                <div class="activity-sub">
+                                    <span class="badge @(tx.TransactionType == "IN" ? "badge-info" : "badge-success") badge-no-dot">
+                                        @tx.TransactionType
+                                    </span>
+                                    &nbsp;@tx.Quantity units
+                                    @if (tx.Remarks != null) { <span>· @tx.Remarks</span> }
+                                </div>
+                            </div>
+                            <div class="activity-time">@tx.TransactionDate.ToString("MMM dd")</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

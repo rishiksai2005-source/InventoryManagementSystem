@@ -1,0 +1,19 @@
+## .NET / ASP.NET Core
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+## Publish output
+publish/
+out/
+
+## Secrets — never commit these
+appsettings.Development.json
+secrets.json
+
+## OS
+.DS_Store
+Thumbs.db

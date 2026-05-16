@@ -1,0 +1,99 @@
+@model List<Supplier>
+@{ ViewData["Title"] = "Suppliers"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Inventory / <span>Suppliers</span></div>
+        <h2>Supplier Directory</h2>
+        <p>Manage your vendor relationships and contact information</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">🤝 &nbsp;Add Supplier</a>
+    </div>
+</div>
+
+<!-- Search -->
+<div class="filter-bar">
+    <form method="get" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="form-group" style="min-width:240px;max-width:320px">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Search Suppliers</label>
+            <input type="text" name="search" value="@ViewBag.Search"
+                   class="form-control" placeholder="Company name..." />
+        </div>
+        <div style="display:flex;gap:.5rem;align-self:flex-end">
+            <button type="submit" class="btn btn-primary btn-sm">🔍 Search</button>
+            <a asp-action="Index" class="btn btn-outline btn-sm">✕ Clear</a>
+        </div>
+        <div style="margin-left:auto;align-self:flex-end;font-size:.8rem;color:var(--text-muted)">
+            @Model.Count supplier@(Model.Count != 1 ? "s" : "")
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="empty-state" style="padding:4rem">
+            <div class="empty-state-icon">🏭</div>
+            <p>No suppliers found. <a asp-action="Create">Add your first supplier →</a></p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="supplier-grid">
+        @foreach (var s in Model)
+        {
+            var initial = s.Name.Length > 0 ? s.Name[0].ToString().ToUpper() : "S";
+            <div class="supplier-card">
+                <div class="supplier-card-top">
+                    <div class="supplier-avatar">@initial</div>
+                    <div>
+                        <div class="supplier-name">@s.Name</div>
+                        <div class="supplier-contact">@(s.ContactPerson ?? "No contact listed")</div>
+                    </div>
+                    <span class="badge badge-success badge-no-dot" style="margin-left:auto">Active</span>
+                </div>
+
+                <div class="supplier-info">
+                    @if (s.Email != null)
+                    {
+                        <div class="supplier-info-row">
+                            <span class="supplier-info-icon">✉️</span>
+                            <a href="mailto:@s.Email" style="color:var(--brand);font-size:.78rem">@s.Email</a>
+                        </div>
+                    }
+                    @if (s.Phone != null)
+                    {
+                        <div class="supplier-info-row">
+                            <span class="supplier-info-icon">📞</span>
+                            <span>@s.Phone</span>
+                        </div>
+                    }
+                    @if (s.Address != null)
+                    {
+                        <div class="supplier-info-row">
+                            <span class="supplier-info-icon">📍</span>
+                            <span>@s.Address</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="supplier-card-footer">
+                    <span class="badge badge-info badge-no-dot">📦 @s.ProductCount product@(s.ProductCount != 1 ? "s" : "")</span>
+                    <div style="display:flex;gap:.4rem">
+                        <a asp-action="Details" asp-route-id="@s.SupplierId"
+                           class="btn btn-sm btn-ghost btn-icon" title="View">👁️</a>
+                        <a asp-action="Edit" asp-route-id="@s.SupplierId"
+                           class="btn btn-sm btn-outline">✏️ Edit</a>
+                        <form asp-action="Delete" asp-route-id="@s.SupplierId" method="post"
+                              onsubmit="return confirm('Delete @Html.Raw(s.Name.Replace("'","\\'")??"this supplier")?')">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-danger btn-icon" title="Delete">🗑️</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

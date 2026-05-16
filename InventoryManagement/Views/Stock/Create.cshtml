@@ -1,0 +1,56 @@
+@model StockTransaction
+@{
+    ViewData["Title"] = "New Stock Transaction";
+}
+
+<div class="page-header">
+    <h2>New Stock Transaction</h2>
+    <a asp-action="Index" class="btn btn-outline">← Back to List</a>
+</div>
+
+<div class="card form-card">
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="ProductId">Product *</label>
+                <select asp-for="ProductId" asp-items="ViewBag.Products" class="form-control" required>
+                    <option value="">-- Select Product --</option>
+                </select>
+                <span asp-validation-for="ProductId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TransactionType">Transaction Type *</label>
+                <select asp-for="TransactionType" class="form-control" required>
+                    <option value="IN">📥 Stock In</option>
+                    <option value="OUT">📤 Stock Out</option>
+                </select>
+                <span asp-validation-for="TransactionType" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="Quantity">Quantity *</label>
+                <input asp-for="Quantity" type="number" min="1" class="form-control" required />
+                <span asp-validation-for="Quantity" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Remarks">Remarks</label>
+            <textarea asp-for="Remarks" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Record Transaction</button>
+            <a asp-action="Index" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}

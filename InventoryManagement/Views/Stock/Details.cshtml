@@ -1,0 +1,46 @@
+@model StockTransaction
+@{
+    ViewData["Title"] = $"Transaction #{Model.TransactionId}";
+}
+
+<div class="page-header">
+    <h2>Transaction #@Model.TransactionId</h2>
+    <a asp-action="Index" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="card detail-card">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">Product</span>
+            <span class="detail-value">@Model.ProductName</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">SKU</span>
+            <span class="detail-value"><code>@Model.SKU</code></span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Type</span>
+            <span class="detail-value">
+                <span class="badge @(Model.TransactionType == "IN" ? "badge-success" : "badge-warning")">
+                    @(Model.TransactionType == "IN" ? "📥 Stock In" : "📤 Stock Out")
+                </span>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Quantity</span>
+            <span class="detail-value">@Model.Quantity</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Date</span>
+            <span class="detail-value">@Model.TransactionDate.ToString("MMM dd, yyyy HH:mm")</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Recorded By</span>
+            <span class="detail-value">@(Model.CreatedBy ?? "—")</span>
+        </div>
+        <div class="detail-item full-width">
+            <span class="detail-label">Remarks</span>
+            <span class="detail-value">@(Model.Remarks ?? "—")</span>
+        </div>
+    </div>
+</div>

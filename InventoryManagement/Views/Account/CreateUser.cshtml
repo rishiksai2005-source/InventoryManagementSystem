@@ -1,0 +1,109 @@
+@model CreateUserViewModel
+@{ ViewData["Title"] = "Add User"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Account / Users / <span>Add User</span></div>
+        <h2>Add New User</h2>
+        <p>Create a new system account</p>
+    </div>
+    <a asp-action="ManageUsers" class="btn btn-outline">← Back to Users</a>
+</div>
+
+<div style="max-width:520px">
+    <div class="card">
+        <div class="card-header">
+            <h3>👤 New User Details</h3>
+        </div>
+        <div class="card-body">
+            <form asp-action="CreateUser" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label asp-for="Username">Username *</label>
+                        <input asp-for="Username" class="form-control"
+                               placeholder="Enter username" required />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="Role">Role *</label>
+                        <select asp-for="Role" class="form-control" required>
+                            <option value="Staff">👤 Staff</option>
+                            <option value="Admin">👑 Admin</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem">
+                    <label asp-for="Password">Password *</label>
+                    <input asp-for="Password" class="form-control"
+                           placeholder="Min. 6 characters" required />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                    <!-- Strength bar -->
+                    <div style="margin-top:.5rem">
+                        <div style="height:5px;background:var(--surface-2);border-radius:999px;overflow:hidden">
+                            <div id="strengthBar" style="height:100%;width:0;border-radius:999px;transition:width .3s,background .3s"></div>
+                        </div>
+                        <div id="strengthLabel" style="font-size:.7rem;margin-top:.2rem;color:var(--text-muted)"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1rem">
+                    <label asp-for="SecurityQuestion">Security Question</label>
+                    <select asp-for="SecurityQuestion" class="form-control">
+                        <option value="">-- Select (optional) --</option>
+                        <option value="What is your pet name?">What is your pet name?</option>
+                        <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                        <option value="What was your first school name?">What was your first school name?</option>
+                        <option value="What is your favourite movie?">What is your favourite movie?</option>
+                        <option value="What city were you born in?">What city were you born in?</option>
+                        <option value="What is your childhood nickname?">What is your childhood nickname?</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom:1.5rem">
+                    <label asp-for="SecurityAnswer">Security Answer</label>
+                    <input asp-for="SecurityAnswer" class="form-control"
+                           placeholder="Answer (not case-sensitive)" />
+                </div>
+
+                <div class="form-actions" style="border-top:none;padding-top:0;margin-top:0">
+                    <button type="submit" class="btn btn-primary">➕ Create User</button>
+                    <a asp-action="ManageUsers" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var input = document.querySelector('input[name="Password"]');
+    var bar   = document.getElementById('strengthBar');
+    var label = document.getElementById('strengthLabel');
+    if (!input) return;
+    input.addEventListener('input', function () {
+        var v = this.value, score = 0;
+        if (v.length >= 6)  score++;
+        if (v.length >= 10) score++;
+        if (/[A-Z]/.test(v)) score++;
+        if (/[0-9]/.test(v)) score++;
+        if (/[^A-Za-z0-9]/.test(v)) score++;
+        var levels = [
+            {w:'0%',bg:'transparent',text:''},
+            {w:'25%',bg:'#ef4444',text:'Weak'},
+            {w:'50%',bg:'#f59e0b',text:'Fair'},
+            {w:'75%',bg:'#3b82f6',text:'Good'},
+            {w:'100%',bg:'#10b981',text:'Strong'},
+            {w:'100%',bg:'#10b981',text:'Very Strong'}
+        ];
+        var l = levels[Math.min(score,5)];
+        bar.style.width=l.w; bar.style.background=l.bg;
+        label.textContent=l.text; label.style.color=l.bg;
+    });
+});
+</script>
+}

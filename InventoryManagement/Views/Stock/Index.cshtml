@@ -1,0 +1,161 @@
+@model List<StockTransaction>
+@{ ViewData["Title"] = "Transactions"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Inventory / <span>Transactions</span></div>
+        <h2>Transaction History</h2>
+        <p>Track all stock movements, purchases and dispatches</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">📥 &nbsp;New Transaction</a>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="get" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="form-group" style="min-width:180px;max-width:240px">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Product</label>
+            <select name="productId" class="form-control">
+                <option value="">All Products</option>
+                @foreach (var item in (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.Products)
+                {
+                    if (item.Value == ViewBag.ProductId?.ToString())
+                    {
+                        <option value="@item.Value" selected>@item.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="form-group" style="min-width:140px;max-width:180px">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Type</label>
+            <select name="type" class="form-control">
+                <option value="">All Types</option>
+                @if (ViewBag.Type == "IN")
+                {
+                    <option value="IN" selected>📥 Stock In</option>
+                    <option value="OUT">📤 Stock Out</option>
+                }
+                else if (ViewBag.Type == "OUT")
+                {
+                    <option value="IN">📥 Stock In</option>
+                    <option value="OUT" selected>📤 Stock Out</option>
+                }
+                else
+                {
+                    <option value="IN">📥 Stock In</option>
+                    <option value="OUT">📤 Stock Out</option>
+                }
+            </select>
+        </div>
+        <div style="display:flex;gap:.5rem;align-self:flex-end">
+            <button type="submit" class="btn btn-primary btn-sm">🔍 Filter</button>
+            <a asp-action="Index" class="btn btn-outline btn-sm">✕ Clear</a>
+        </div>
+        <div style="margin-left:auto;align-self:flex-end;font-size:.8rem;color:var(--text-muted)">
+            @Model.Count transaction@(Model.Count != 1 ? "s" : "")
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="empty-state" style="padding:4rem">
+            <div class="empty-state-icon">🔄</div>
+            <p>No transactions found.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:1.25rem;align-items:start">
+
+        <!-- Main Table -->
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Transaction</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Date &amp; Time</th>
+                            <th>Recorded By</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tx in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span style="font-weight:700;color:var(--text)">#@tx.TransactionId</span>
+                                </td>
+                                <td>
+                                    <div class="product-cell">
+                                        <div class="product-img">📦</div>
+                                        <div>
+                                            <div class="product-name">@tx.ProductName</div>
+                                            <div class="product-sku">@tx.SKU</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (tx.TransactionType == "IN")
+                                    {
+                                        <span class="badge badge-info">📥 Stock In</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-success">📤 Stock Out</span>
+                                    }
+                                </td>
+                                <td><strong>@tx.Quantity</strong> units</td>
+                                <td>
+                                    <div style="font-size:.82rem;color:var(--text)">@tx.TransactionDate.ToString("MMM dd, yyyy")</div>
+                                    <div style="font-size:.72rem;color:var(--text-muted)">@tx.TransactionDate.ToString("HH:mm")</div>
+                                </td>
+                                <td style="color:var(--text-2)">@(tx.CreatedBy ?? "—")</td>
+                                <td style="color:var(--text-muted);font-size:.8rem">@(tx.Remarks ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Timeline Panel -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📅 Timeline</h3>
+            </div>
+            <div class="card-body" style="padding:1rem 1.25rem">
+                <div class="timeline">
+                    @foreach (var tx in Model.Take(8))
+                    {
+                        <div class="timeline-item">
+                            <div class="timeline-icon @(tx.TransactionType == "IN" ? "timeline-icon-in" : "timeline-icon-out")">
+                                @(tx.TransactionType == "IN" ? "📥" : "📤")
+                            </div>
+                            <div class="timeline-body">
+                                <div class="timeline-title">@tx.ProductName</div>
+                                <div class="timeline-meta">
+                                    <span>@tx.Quantity units</span>
+                                    <span>@tx.TransactionDate.ToString("MMM dd")</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+}

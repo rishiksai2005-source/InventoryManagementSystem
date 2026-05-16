@@ -1,0 +1,97 @@
+@model List<User>
+@{ ViewData["Title"] = "Manage Users"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Account / <span>Manage Users</span></div>
+        <h2>User Management</h2>
+        <p>Add, view and remove system users</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="CreateUser" class="btn btn-primary">➕ Add User</a>
+        <a asp-action="EditProfile" class="btn btn-outline">← My Profile</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Security Q</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var isMe = u.Username == Context.Session.GetString("Username");
+                    <tr>
+                        <td>
+                            <div class="product-cell">
+                                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.85rem;flex-shrink:0">
+                                    @u.Username[0].ToString().ToUpper()
+                                </div>
+                                <div>
+                                    <div class="product-name">
+                                        @u.Username
+                                        @if (isMe)
+                                        {
+                                            <span class="badge badge-info badge-no-dot" style="margin-left:.4rem">You</span>
+                                        }
+                                    </div>
+                                    <div class="product-sku">ID: @u.UserId</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            @if (u.Role == "Admin")
+                            {
+                                <span class="badge badge-purple badge-no-dot">👑 Admin</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-info badge-no-dot">👤 Staff</span>
+                            }
+                        </td>
+                        <td>
+                            @if (string.IsNullOrEmpty(u.SecurityQuestion))
+                            {
+                                <span style="color:var(--text-muted);font-size:.8rem">Not set</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-success badge-no-dot">✅ Set</span>
+                            }
+                        </td>
+                        <td style="color:var(--text-muted);font-size:.8rem">
+                            @u.CreatedAt.ToString("MMM dd, yyyy")
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                @if (!isMe)
+                                {
+                                    <form asp-action="DeleteUser" asp-route-id="@u.UserId"
+                                          method="post"
+                                          onsubmit="return confirm('Delete user @u.Username?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            🗑️ Delete
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span style="font-size:.78rem;color:var(--text-muted)">Current session</span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

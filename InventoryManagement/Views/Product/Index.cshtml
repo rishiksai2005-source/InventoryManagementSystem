@@ -1,0 +1,140 @@
+@model List<Product>
+@{ ViewData["Title"] = "Products"; }
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="breadcrumb">Inventory / <span>Products</span></div>
+        <h2>Product Catalog</h2>
+        <p>Manage your product inventory, pricing and stock levels</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">➕ &nbsp;Add Product</a>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="get" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="form-group" style="min-width:220px;max-width:280px">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Search</label>
+            <input type="text" name="search" value="@ViewBag.Search"
+                   class="form-control" placeholder="Name or SKU..." />
+        </div>
+        <div class="form-group" style="min-width:160px;max-width:200px">
+            <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Category</label>
+            <select name="category" class="form-control">
+                <option value="">All Categories</option>
+                @foreach (var cat in (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.Categories)
+                {
+                    if (cat.Value == ViewBag.Category)
+                    {
+                        <option value="@cat.Value" selected>@cat.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@cat.Value">@cat.Text</option>
+                    }
+                }
+            </select>
+        </div>
+        <div style="display:flex;gap:.5rem;align-self:flex-end">
+            <button type="submit" class="btn btn-primary btn-sm">🔍 Filter</button>
+            <a asp-action="Index" class="btn btn-outline btn-sm">✕ Clear</a>
+        </div>
+        <div style="margin-left:auto;align-self:flex-end;font-size:.8rem;color:var(--text-muted)">
+            @Model.Count product@(Model.Count != 1 ? "s" : "") found
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="empty-state" style="padding:4rem">
+            <div class="empty-state-icon">📦</div>
+            <p>No products found. <a asp-action="Create">Add your first product →</a></p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Stock</th>
+                        <th>Unit Price</th>
+                        <th>Supplier</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr class="@(p.IsLowStock ? "row-warning" : "")">
+                            <td>
+                                <div class="product-cell">
+                                    <div class="product-img">
+                                        @(p.Category == "Electronics" ? "💻" :
+                                          p.Category == "Furniture"   ? "🪑" :
+                                          p.Category == "Accessories" ? "🖱️" : "📦")
+                                    </div>
+                                    <div>
+                                        <div class="product-name">@p.Name</div>
+                                        <div class="product-sku">SKU: @p.SKU</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (p.Category != null)
+                                {
+                                    <span class="badge badge-purple badge-no-dot">@p.Category</span>
+                                }
+                                else { <span style="color:var(--text-muted)">—</span> }
+                            </td>
+                            <td>
+                                <div style="font-weight:700;font-size:.9rem">@p.QuantityInStock</div>
+                                <div style="font-size:.72rem;color:var(--text-muted)">Reorder ≤ @p.ReorderLevel</div>
+                            </td>
+                            <td>
+                                <strong>₹@p.UnitPrice.ToString("N2")</strong>
+                            </td>
+                            <td style="color:var(--text-2)">@(p.SupplierName ?? "—")</td>
+                            <td>
+                                @if (p.QuantityInStock == 0)
+                                {
+                                    <span class="badge badge-danger">Out of Stock</span>
+                                }
+                                else if (p.IsLowStock)
+                                {
+                                    <span class="badge badge-warning">Low Stock</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-success">In Stock</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="action-cell">
+                                    <a asp-action="Details" asp-route-id="@p.ProductId"
+                                       class="btn btn-sm btn-ghost btn-icon" title="View">👁️</a>
+                                    <a asp-action="Edit" asp-route-id="@p.ProductId"
+                                       class="btn btn-sm btn-outline" title="Edit">✏️ Edit</a>
+                                    <form asp-action="Delete" asp-route-id="@p.ProductId" method="post"
+                                          onsubmit="return confirm('Delete @Html.Raw(p.Name.Replace("'","\\'")??"this product")?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger btn-icon" title="Delete">🗑️</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

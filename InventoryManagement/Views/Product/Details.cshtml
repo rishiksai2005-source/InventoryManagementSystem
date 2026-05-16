@@ -1,0 +1,61 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="page-header">
+    <h2>@Model.Name</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-secondary">Edit</a>
+        <a asp-action="Index" class="btn btn-outline">← Back</a>
+    </div>
+</div>
+
+<div class="card detail-card">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">SKU</span>
+            <span class="detail-value"><code>@Model.SKU</code></span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Category</span>
+            <span class="detail-value">@(Model.Category ?? "—")</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Unit Price</span>
+            <span class="detail-value">₹@Model.UnitPrice.ToString("N2")</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Quantity In Stock</span>
+            <span class="detail-value">
+                <span class="badge @(Model.IsLowStock ? "badge-danger" : "badge-success")">
+                    @Model.QuantityInStock
+                </span>
+                @if (Model.IsLowStock)
+                {
+                    <span class="text-danger"> ⚠️ Low Stock</span>
+                }
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Reorder Level</span>
+            <span class="detail-value">@Model.ReorderLevel</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Supplier</span>
+            <span class="detail-value">@(Model.SupplierName ?? "—")</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Created At</span>
+            <span class="detail-value">@Model.CreatedAt.ToString("MMM dd, yyyy")</span>
+        </div>
+        <div class="detail-item full-width">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">@(Model.Description ?? "—")</span>
+        </div>
+    </div>
+</div>
+
+<div class="form-actions">
+    <a asp-controller="Stock" asp-action="Create" class="btn btn-primary">Record Stock Transaction</a>
+</div>
